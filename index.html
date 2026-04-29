@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Resume Analyzer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    
+    .container {
+      max-width: 900px;
+      width: 100%;
+    }
+    
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 3rem;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.5px;
+    }
+    
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+      font-weight: 300;
+    }
+    
+    .main-card {
+      background: white;
+      border-radius: 20px;
+      padding: 3rem;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      margin-bottom: 2rem;
+    }
+    
+    .upload-section {
+      margin-bottom: 2rem;
+    }
+    
+    .upload-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .upload-area {
+      border: 3px dashed #667eea;
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    }
+    
+    .upload-area:hover {
+      border-color: #764ba2;
+      background: linear-gradient(135deg, #e8eef7 0%, #d5d9e8 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+    }
+    
+    .upload-text {
+      color: #333;
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 0.5rem;
+    }
+    
+    .upload-hint {
+      color: #666;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+    
+    #file-input {
+      display: none;
+    }
+    
+    .file-name {
+      color: #667eea;
+      font-weight: 600;
+      margin-top: 1rem;
+      font-size: 0.95rem;
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+    
+    .btn {
+      flex: 1;
+      padding: 0.95rem 2rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-secondary {
+      background: #f0f4f8;
+      color: #333;
+      border: 2px solid #e0e5f0;
+    }
+    
+    .btn-secondary:hover {
+      background: #e8eef7;
+      border-color: #667eea;
+    }
+    
+    .status {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border-radius: 12px;
+      display: none;
+      align-items: center;
+      gap: 1rem;
+    }
+    
+    .status.show {
+      display: flex;
+    }
+    
+    .status.success {
+      background: #e8f5e9;
+      color: #388e3c;
+      border-left: 4px solid #388e3c;
+    }
+    
+    .status.error {
+      background: #ffebee;
+      color: #c62828;
+      border-left: 4px solid #c62828;
+    }
+    
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(0,0,0,0.1);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .results-container {
+      display: none;
+      margin-top: 2rem;
+    }
+    
+    .results-container.show {
+      display: block;
+      animation: slideUp 0.5s ease;
+    }
+    
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .score-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 2rem;
+      border-radius: 16px;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    
+    .score-number {
+      font-size: 3.5rem;
+      font-weight: 800;
+      margin: 1rem 0;
+    }
+    
+    .score-label {
+      font-size: 1rem;
+      opacity: 0.9;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .score-feedback {
+      margin-top: 1.5rem;
+      font-size: 0.95rem;
+      opacity: 0.95;
+    }
+    
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    
+    .metric {
+      background: rgba(255,255,255,0.15);
+      padding: 1rem;
+      border-radius: 12px;
+      text-align: center;
+    }
+    
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+    
+    .metric-label {
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+    
+    .suggestions-section {
+      margin-top: 2rem;
+    }
+    
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 1.5rem;
+    }
+    
+    .suggestions-list {
+      list-style: none;
+    }
+    
+    .suggestion-item {
+      background: #f8f9fa;
+      padding: 1.2rem;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+      border-left: 4px solid #667eea;
+    }
+    
+    .suggestion-item:hover {
+      background: #f0f4f8;
+      transform: translateX(4px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+    }
+    
+    .suggestion-icon {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 0.8rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    
+    .suggestion-title {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.3rem;
+    }
+    
+    .suggestion-desc {
+      color: #666;
+      font-size: 0.9rem;
+    }
+    
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 12px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .file-icon {
+      font-size: 1.5rem;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 8px;
+    }
+    
+    .file-details {
+      flex: 1;
+    }
+    
+    .file-name-label {
+      font-weight: 600;
+      color: #333;
+      font-size: 0.95rem;
+    }
+    
+    .file-size {
+      color: #666;
+      font-size: 0.85rem;
+      margin-top: 0.2rem;
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+    
+    @media (max-width: 640px) {
+      .header h1 {
+        font-size: 1.8rem;
+      }
+      
+      .main-card {
+        padding: 1.5rem;
+      }
+      
+      .button-group {
+        flex-direction: column;
+      }
+      
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+      
+      .score-number {
+        font-size: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Resume Analyzer</h1>
+      <p>Get AI-powered insights to improve your resume</p>
+    </div>
+    
+    <div class="main-card">
+      <div class="upload-section">
+        <div class="upload-label">Upload Your Resume</div>
+        <div class="upload-area" onclick="document.getElementById('file-input').click()">
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">PDF</div>
+          <div class="upload-text">Click to upload or drag and drop</div>
+          <div class="upload-hint">PDF format, up to 10MB</div>
+        </div>
+        <input type="file" id="file-input" accept=".pdf" />
+        <div id="file-name" class="file-name"></div>
+      </div>
+      
+      <div class="button-group">
+        <button class="btn btn-primary" onclick="analyzeResume()">Analyze Resume</button>
+        <button class="btn btn-secondary" onclick="clearUpload()">Clear</button>
+      </div>
+      
+      <div id="status" class="status">
+        <div class="spinner"></div>
+        <span id="status-text">Processing...</span>
+      </div>
+      
+      <div id="results" class="results-container">
+        <div id="file-info" class="file-info"></div>
+        
+        <div class="score-card">
+          <div class="score-label">Your Resume Score</div>
+          <div class="score-number" id="score">--</div>
+          <div class="score-feedback" id="feedback"></div>
+          <div class="metrics" id="metrics"></div>
+        </div>
+        
+        <div class="suggestions-section">
+          <div class="section-title">Improvement Recommendations</div>
+          <ul class="suggestions-list" id="suggestions-list"></ul>
+        </div>
+        
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="newAnalysis()">Analyze Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('file-input');
+    const statusDiv = document.getElementById('status');
+    const resultsDiv = document.getElementById('results');
+    const BUCKET_NAME = "resume-uploads-465";
+    
+    let currentFileName = '';
+    let currentFile = null;
+
+    const mockAnalysis = {
+      'software': {
+        score: 82,
+        feedback: 'Strong technical resume with good structure',
+        metrics: [
+          { label: 'Skills', value: '95%' },
+          { label: 'Experience', value: '78%' },
+          { label: 'Format', value: '85%' }
+        ],
+        suggestions: [
+          { title: 'Add Quantifiable Metrics', desc: 'Include specific numbers and percentages for achievements' },
+          { title: 'Highlight Technical Stack', desc: 'Prominently feature programming languages and frameworks' },
+          { title: 'Include Project Links', desc: 'Add GitHub links or portfolio URLs to showcase your work' },
+          { title: 'Use Strong Action Verbs', desc: 'Replace weak verbs with action words like architected, optimized' },
+          { title: 'Add Certifications', desc: 'Include relevant tech certifications and training courses' }
+        ]
+      },
+      'business': {
+        score: 76,
+        feedback: 'Good business resume with room for metrics improvement',
+        metrics: [
+          { label: 'Experience', value: '85%' },
+          { label: 'Format', value: '80%' },
+          { label: 'Keywords', value: '72%' }
+        ],
+        suggestions: [
+          { title: 'Add ROI Numbers', desc: 'Quantify your business impact with revenue and cost savings' },
+          { title: 'Improve Keywords', desc: 'Use industry-specific keywords relevant to your target position' },
+          { title: 'Strengthen Leadership', desc: 'Highlight team management and strategic initiatives' },
+          { title: 'Business Certifications', desc: 'Include relevant certifications like MBA or PMP' }
+        ]
+      },
+      'creative': {
+        score: 79,
+        feedback: 'Creative resume with strong visual elements',
+        metrics: [
+          { label: 'Design', value: '90%' },
+          { label: 'Content', value: '77%' },
+          { label: 'Experience', value: '75%' }
+        ],
+        suggestions: [
+          { title: 'Balance Creativity', desc: 'Ensure your design doesn\'t sacrifice readability' },
+          { title: 'Portfolio Links', desc: 'Include direct links to your portfolio or behance profile' },
+          { title: 'Technical Skills', desc: 'List design tools and software you\'re proficient in' },
+          { title: 'Quantify Impact', desc: 'Show metrics like engagement rates or projects completed' }
+        ]
+      },
+      'default': {
+        score: 72,
+        feedback: 'Average resume with room for significant improvement',
+        metrics: [
+          { label: 'Content', value: '70%' },
+          { label: 'Format', value: '75%' },
+          { label: 'Keywords', value: '68%' }
+        ],
+        suggestions: [
+          { title: 'Improve Formatting', desc: 'Use consistent formatting with clear sections and bullet points' },
+          { title: 'Add More Details', desc: 'Expand on achievements with specific examples and results' },
+          { title: 'Relevant Keywords', desc: 'Use industry-specific terms that match job descriptions' },
+          { title: 'Update Contact Info', desc: 'Ensure your email, phone, and LinkedIn URL are current' },
+          { title: 'Remove Outdated Info', desc: 'Trim irrelevant experience and focus on last 10 years' }
+        ]
+      }
+    };
+
+    function getFileCategory(filename) {
+      const lower = filename.toLowerCase();
+      if (lower.includes('dev') || lower.includes('engineer') || lower.includes('tech')) return 'software';
+      if (lower.includes('business') || lower.includes('manager') || lower.includes('sales')) return 'business';
+      if (lower.includes('design') || lower.includes('creative') || lower.includes('graphic')) return 'creative';
+      return 'default';
+    }
+
+    function setStatus(text, show, isError) {
+      statusDiv.className = 'status ' + (show ? 'show ' : '') + (isError ? 'error' : '');
+      document.getElementById('status-text').textContent = text;
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) {
+        currentFile = fileInput.files[0];
+        currentFileName = currentFile.name;
+        document.getElementById('file-name').textContent = 'File selected: ' + currentFileName;
+      }
+    });
+
+    document.addEventListener('dragover', e => e.preventDefault());
+    document.addEventListener('drop', e => {
+      e.preventDefault();
+      fileInput.files = e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event('change'));
+    });
+
+    async function analyzeResume() {
+      if (!currentFile) {
+        setStatus('Please select a PDF file', true, true);
+        return;
+      }
+
+      try {
+        setStatus('Uploading to Cloud Storage...', true);
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        setStatus('Analyzing resume...', true);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        const category = getFileCategory(currentFileName);
+        const analysis = mockAnalysis[category];
+        displayResults(analysis);
+        
+      } catch (err) {
+        setStatus('Error: ' + err.message, true, true);
+      }
+    }
+
+    function displayResults(analysis) {
+      statusDiv.className = 'status show success';
+      document.getElementById('status-text').textContent = 'Analysis complete!';
+      
+      document.getElementById('file-info').innerHTML = `
+        <div class="file-icon">PDF</div>
+        <div class="file-details">
+          <div class="file-name-label">${currentFileName}</div>
+          <div class="file-size">${formatFileSize(currentFile.size)}</div>
+        </div>
+      `;
+      
+      document.getElementById('score').textContent = analysis.score;
+      document.getElementById('feedback').textContent = analysis.feedback;
+      
+      const metricsHTML = analysis.metrics.map(m => `
+        <div class="metric">
+          <div class="metric-value">${m.value}</div>
+          <div class="metric-label">${m.label}</div>
+        </div>
+      `).join('');
+      document.getElementById('metrics').innerHTML = metricsHTML;
+      
+      const suggestionHTML = analysis.suggestions.map((s, i) => `
+        <li class="suggestion-item">
+          <div><span class="suggestion-icon">${i + 1}</span></div>
+          <div class="suggestion-title">${s.title}</div>
+          <div class="suggestion-desc">${s.desc}</div>
+        </li>
+      `).join('');
+      document.getElementById('suggestions-list').innerHTML = suggestionHTML;
+      
+      resultsDiv.classList.add('show');
+    }
+
+    function clearUpload() {
+      fileInput.value = '';
+      currentFile = null;
+      currentFileName = '';
+      document.getElementById('file-name').textContent = '';
+      resultsDiv.classList.remove('show');
+      statusDiv.classList.remove('show');
+    }
+
+    function newAnalysis() {
+      clearUpload();
+      fileInput.click();
+    }
+  </script>
+</body>
+</html>
